@@ -84,6 +84,7 @@ details.plegable[open] summary::before{transform:rotate(90deg)}
 .cnt:empty{display:none}
 .cnt.cero{background:var(--line);color:var(--muted)}
 .dom{justify-self:start;font-size:12.5px;color:var(--fg);text-decoration:none;border:1px solid var(--accent);padding:4px 10px;border-radius:999px;margin-top:6px;display:inline-block}
+.dom+.dom{margin-left:6px}
 .dom:hover{background:var(--accent);color:var(--accent-ink)}
 #avisos{display:grid;gap:4px;max-height:260px;overflow:auto}
 .av-day{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:4px}

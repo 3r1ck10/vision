@@ -12,7 +12,7 @@ const CFG = Object.assign({
   dtMax: 4,                               // escala de ΔT 24 h (°C): en el trópico los cambios típicos son de ±1–2 °C
   isoSlp: 1, isoZ: 10, isoT: 1, isoLargo: 0.05, advR: 2,   // advR: suavizado de la advección (±2 puntos = 5×5)   // isolíneas: cada 1 hPa y 10 m (trópico: gradientes débiles); tramo de ajuste al relieve (°)
   isoRadio: 6, isol: [], abiertos: [], limTxt: "Límites de departamentos",
-  otro: {href: "sudamerica.html", txt: "Ver Sudamérica →"}
+  otro: [{href: "peru.html", txt: "Perú completo →"}, {href: "sudamerica.html", txt: "Sudamérica →"}]
 }, window.CFG || {});
 const LS = k => CFG.id === "nor" ? k : CFG.id + "_" + k;     // claves de localStorage por dominio
 // ---------- Geometría del dominio (unidades de escena: km × CFG.esc en horizontal, km en vertical) ----------
@@ -2264,7 +2264,11 @@ function load(name) { const d = (window.DATOS || {})[name]; if (!d) throw new Er
     const setQ = v => { quality = v; cloudMat.uniforms.steps.value = Q[v][0]; renderer.setPixelRatio(Math.min(devicePixelRatio, Q[v][1])); renderer.setSize(innerWidth, innerHeight); };
     seg("segQ", [["alta","Alta"],["media","Media"],["baja","Baja"]], () => quality, setQ); setQ("media");
     $("titulo").textContent = CFG.titulo; $("subtitulo").textContent = CFG.sub; document.title = CFG.titulo;
-    if (CFG.otro) { $("otroDom").href = CFG.otro.href; $("otroDom").textContent = CFG.otro.txt; } else $("otroDom").hidden = true;
+    { // enlaces a los otros dominios (uno o una lista)
+      const otros = [].concat(CFG.otro || []), a0 = $("otroDom");
+      if (!otros.length) a0.hidden = true;
+      otros.forEach((o, i) => { const a = i ? a0.parentNode.appendChild(a0.cloneNode()) : a0; if (i) a.removeAttribute("id"); a.href = o.href; a.textContent = o.txt; });
+    }
     Object.assign($("rExag"), {min: CFG.exagMin, max: CFG.exagMax, step: CFG.exagPaso}); $("rExag").value = exag; $("oExag").textContent = exag + "×";
     $("rExag").oninput = e => { exag = +e.target.value; $("oExag").textContent = exag + "×"; PUNTOS.forEach(p => p); };
     const setCapas = () => cloudMat.uniforms.layerOn.value.set(+$("cBaja").checked, +$("cMedia").checked, +$("cAlta").checked);
