@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Visor 3D Perú</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/visor.css">
+</head>
+<body>
+<div id="scene"></div>
+<div id="labels"></div>
+<div id="loading"><div class="ld"><b>Visor 3D Nor-Oriente</b><div class="bar"><i id="loadbar"></i></div><div class="ldrow"><span id="loadmsg">Preparando…</span><span id="loadpct">0 %</span></div></div></div>
+
+<nav id="nav" class="ui" aria-label="Navegación">
+  <button type="button" id="bPanel" aria-pressed="true" title="Mostrar u ocultar el panel de opciones"><b>☰</b><span class="t">Opciones</span></button>
+  <button type="button" id="bPron" title="Pronóstico aproximado: lo observado en las estaciones y lo que viene, calibrado" hidden><b class="d" style="font-size:12px;font-weight:700">PRON</b><span class="t">Pronóstico</span></button>
+  <button type="button" id="bModo" aria-pressed="false" title="Arrastrar con un dedo (o clic izquierdo): girar o mover el mapa"><b>✥</b><span class="t" id="bModoT">Mover</span></button>
+  <button type="button" id="bPlano" aria-pressed="false" title="Vista en planta (2D, norte arriba): el mapa solo se mueve y acerca, no gira"><b style="font-size:14px;font-weight:700">2D</b><span class="t" id="bPlanoT">Planta</span></button>
+  <button type="button" id="bZin" title="Acercar" aria-label="Acercar"><b>+</b></button>
+  <button type="button" id="bZout" title="Alejar" aria-label="Alejar"><b>−</b></button>
+  <button type="button" id="bHome" title="Volver a la vista inicial" aria-label="Vista inicial"><b>⌂</b></button>
+</nav>
+<aside id="layers" class="ui">
+  <div>
+    <h1 id="titulo">Visor 3D Nor-Oriente</h1>
+    <div class="sub" id="subtitulo">Amazonas · Cajamarca · Lambayeque</div>
+    <a class="dom" id="otroDom" href="sudamerica.html">Ver Sudamérica →</a>
+  </div>
+  <section class="grp">
+    <span class="lbl">Modelo</span>
+    <div class="seg" id="segModel"></div>
+    <div class="note" id="modelNote"></div>
+  </section>
+  <section class="grp">
+    <span class="lbl">Color del terreno</span>
+    <div class="seg" id="segColor"></div>
+    <div id="legend"><canvas id="legendCv" width="270" height="12"></canvas><div class="ticks" id="legendTicks"></div></div>
+  </section>
+  <section class="grp">
+    <span class="lbl">Viento (partículas)</span>
+    <div class="seg" id="segWind"></div>
+    <div class="row"><span>Mostrar</span><div class="seg" id="segWRep"></div></div>
+    <div class="row wpart"><span>Densidad</span><div class="seg" id="segWDens"></div></div>
+    <div class="row wpart"><span>Estelas</span><div class="seg" id="segWTail"></div></div>
+    <div class="row wpart"><span>Color</span><div class="seg" id="segWCol"></div></div>
+    <div class="row wstr"><span>Líneas</span><div class="seg" id="segSDens"></div></div>
+    <div class="row wstr"><span>Color líneas</span><div class="seg" id="segSCol"></div></div>
+    <div id="wLegend"><canvas id="wCv" width="270" height="12"></canvas><div class="ticks" id="wTicks"></div><div class="note" id="wNote"></div></div>
+  </section>
+  <details class="grp plegable" data-k="isol">
+    <summary class="lbl">Isolíneas <span id="isoCnt" class="cnt cero"></span></summary>
+    <label class="chk"><input type="checkbox" id="cSlp"> Presión a nivel del mar <small class="muted" id="slpPaso"></small></label>
+    <label class="chk"><input type="checkbox" id="cZ500"> Altura geopotencial 500 hPa <small class="muted" id="zPaso"></small></label>
+    <div class="note" id="isoNote"></div>
+  </details>
+  <details class="grp plegable" data-k="nubes">
+    <summary class="lbl">Nubes y lluvia</summary>
+    <label class="chk"><input type="checkbox" id="cClouds"> Nubes 3D</label>
+    <div class="capas" role="group" aria-label="Capas de nubes">
+      <label class="chk"><input type="checkbox" id="cBaja" checked> Bajas</label>
+      <label class="chk"><input type="checkbox" id="cMedia" checked> Medias</label>
+      <label class="chk"><input type="checkbox" id="cAlta" checked> Altas</label>
+    </div>
+    <div class="row"><span>Opacidad nubes altas</span><input type="range" id="rAlta" min="0.05" max="1" step="0.05" value="0.35"><output id="oAlta">35 %</output></div>
+    <div class="row"><span>Densidad nubes</span><input type="range" id="rDens" min="0.1" max="2" step="0.05" value="0.7"><output id="oDens">0.70</output></div>
+    <label class="chk"><input type="checkbox" id="cRain"> Lluvia (gotas)</label>
+  </details>
+  <details class="grp plegable" data-k="campo">
+    <summary class="lbl">Campo en altura <span id="campoCnt" class="cnt cero"></span></summary>
+    <div class="seg" id="segHum"></div>
+    <div class="seg" id="segHumLev" hidden></div>
+    <div id="humLegend" hidden><canvas id="humCv" width="270" height="12"></canvas><div class="ticks" id="humTicks"></div><div class="note" id="humNote"></div>
+      <div class="row"><span>Opacidad del campo</span><input type="range" id="rHumOp" min="0.4" max="1" step="0.05" value="0.75"><output id="oHumOp">75 %</output></div></div>
+    <div class="note">En los niveles que tienen viento (925 a 250 hPa) el viento pasa al mismo nivel. Sus partículas se colorean por velocidad; con «Viento → Color: Como el campo» toman el color de este campo (la humedad o el calor que transportan, o si el aire sube o baja).</div>
+  </details>
+  <details class="grp plegable" id="avisoGrp" data-k="avisos">
+    <summary class="lbl">Avisos de viento a 10 m <span id="avisoCount" class="cnt"></span></summary>
+    <div class="row"><span>Viento medio ≥ (m/s)</span><input type="range" id="rUmbW" min="4" max="22" step="1" value="8"><output id="oUmbW">8</output></div>
+    <div class="row" id="rowUmbG"><span>Ráfaga ≥ (m/s, ECMWF)</span><input type="range" id="rUmbG" min="7" max="33" step="1" value="14"><output id="oUmbG">14</output></div>
+    <div id="avisos"></div>
+    <div class="note" id="avisoNote"></div>
+  </details>
+  <details class="grp plegable" data-k="mapa">
+    <summary class="lbl">Mapa y puntos</summary>
+    <label class="chk" id="limRow"><input type="checkbox" id="cLim" checked> <span id="limTxt">Límites de departamentos</span></label>
+    <div class="row"><span>Puntos de pronóstico</span></div>
+    <div class="seg" id="segPin"></div>
+  </details>
+  <details class="grp plegable" data-k="vista">
+    <summary class="lbl">Vista</summary>
+    <div class="row"><span>Exageración vertical</span><input type="range" id="rExag" min="1" max="12" step="0.5" value="6"><output id="oExag">6×</output></div>
+    <div class="row"><span>Iluminación</span></div>
+    <div class="seg" id="segLuz"></div>
+    <div class="row"><span>Calidad gráfica</span></div>
+    <div class="seg" id="segQ"></div>
+  </details>
+  <details class="grp plegable" data-k="ayuda">
+    <summary class="lbl">Ayuda</summary>
+    <div class="note">Clic en un punto para su meteograma y tabla diaria. <b>Doble clic</b> en el terreno agrega un punto temporal.<br><b>Izquierdo</b> gira · <b>medio o derecho</b> desplaza la vista · <b>rueda</b> acerca · <b>flechas</b> desplazan.</div>
+  </details>
+</aside>
+
+<aside id="point" class="ui" hidden>
+  <button class="x" id="closePt" type="button" aria-label="Cerrar">✕</button>
+  <div>
+    <h2 id="ptName"></h2>
+    <div class="sub" id="ptMeta"></div>
+  </div>
+  <button type="button" class="pbtn" id="ptPron" hidden>Pronóstico aproximado: observado + calibrado →</button>
+  <button type="button" class="pbtn" id="ptPerfil">Tiempo–altura: humedad relativa y viento por niveles →</button>
+  <div class="lbl" title="Valor instantáneo cada 3 h (ETA cada 6 h): no es la máxima ni la mínima; esas están en la tabla de abajo">Temperatura del aire a 2 m (°C), cada 3 h · una línea por modelo</div>
+  <canvas id="meteo"></canvas>
+  <div class="tblwrap"><table id="daily"></table></div>
+  <div class="note" id="dailyNote"></div>
+  <div class="grp">
+    <span class="lbl">Ver en internet</span>
+    <div class="links" id="ptLinks"></div>
+  </div>
+</aside>
+
+<aside id="perfil" class="ui" hidden role="dialog" aria-modal="true" aria-labelledby="perfTit">
+  <button class="x" id="closePerf" type="button" aria-label="Cerrar">✕</button>
+  <div>
+    <h2 id="perfTit">Tiempo–altura</h2>
+    <div class="sub" id="perfSub"></div>
+  </div>
+  <div class="pr-top"><span class="sub">Modelo:</span><div class="seg" id="segPerf"></div></div>
+  <div class="pr-leg" id="perfLeg"></div>
+  <div class="mapa-wrap"><canvas id="perfCv"></canvas><div id="perfTip" class="mapa-tip" hidden></div></div>
+  <div class="note" id="perfNota"></div>
+</aside>
+
+<aside id="pron" class="ui" hidden role="dialog" aria-modal="true" aria-labelledby="pronTit">
+  <button class="x" id="closePron" type="button" aria-label="Cerrar">✕</button>
+  <div>
+    <h2 id="pronTit">Pronóstico aproximado</h2>
+    <div class="sub" id="pronSub"></div>
+  </div>
+  <div class="seg" id="segPron"></div>
+  <section id="pronPunto" class="grp">
+    <div class="pr-top">
+      <select id="pronSitio" aria-label="Lugar"></select>
+      <span class="sub" id="pronMeta"></span>
+    </div>
+    <div class="pr-top"><span class="sub">Gráfico:</span><div class="seg" id="segPronVer"></div></div>
+    <div class="pr-leg" id="pronLeg"></div>
+    <canvas id="pronCv"></canvas>
+    <label class="chk"><input type="checkbox" id="pronAnt" checked> Ver pronósticos anteriores (corridas de días previos, para compararlos con lo observado)</label>
+    <label class="chk"><input type="checkbox" id="pronPorModelo"> Ver cada modelo (ya calibrado)</label>
+    <div class="tblwrap"><table id="pronTbl"></table></div>
+    <div id="pronMomBox" hidden>
+      <h3 class="pr-h">Por momento del día: nubes y lluvia</h3>
+      <div class="tblwrap"><table id="pronMom"></table></div>
+      <div class="note" id="pronMomNota"></div>
+    </div>
+    <div class="note" id="pronNota"></div>
+  </section>
+  <section id="pronResumen" class="grp" hidden>
+    <label class="chk"><input type="checkbox" id="pronTodas"> Incluir todas las estaciones de la región</label>
+    <div class="tblwrap"><table id="pronRes"></table></div>
+    <div class="note" id="pronResNota"></div>
+  </section>
+  <section id="pronModelos" class="grp" hidden>
+    <div id="pronMejor" class="pr-mejor"></div>
+    <div class="tblwrap"><table id="pronRank"></table></div>
+    <div class="note" id="pronRankNota"></div>
+    <h3 class="pr-h">Por zona: costa, sierra y selva</h3>
+    <div class="tblwrap"><table id="pronZonas"></table></div>
+    <h3 class="pr-h">Mapa: qué modelo va mejor en cada estación</h3>
+    <div class="pr-top"><div class="seg" id="segMapaVar"></div><label class="chk"><input type="checkbox" id="mapaCal" checked> Después de calibrar</label></div>
+    <div class="mapa-wrap"><canvas id="pronMapa"></canvas><div id="mapaTip" class="mapa-tip" hidden></div></div>
+    <div class="pr-leg" id="mapaLeg"></div>
+    <h3 class="pr-h">Por estación</h3>
+    <div class="pr-top"><select id="pronEst" aria-label="Estación"></select><span class="sub" id="pronEstMeta"></span></div>
+    <div class="tblwrap"><table id="pronEstTbl"></table></div>
+    <div class="note" id="pronZonaNota"></div>
+  </section>
+</aside>
+
+<div id="timeline" class="ui">
+  <button id="play" type="button" aria-label="Reproducir">▶</button>
+  <div id="clock">—<small>—</small></div>
+  <div class="tl">
+    <input type="range" id="tslider" min="0" max="144" step="0.05" value="0" aria-label="Hora del pronóstico">
+    <div id="days"></div>
+  </div>
+  <div class="speed">Velocidad
+    <select id="speed"><option value="0.75">0.75 h/s</option><option value="1.5" selected>1.5 h/s</option><option value="3">3 h/s</option><option value="6">6 h/s</option></select>
+  </div>
+</div>
+<div id="tip" hidden></div>
+
+<!-- data_pe/indice.js lo genera herramientas\publicar.py (empaquetar.py --pe); cargador.js baja Three.js y los datos -->
+<script>window.CFG = {id: "pe", titulo: "Visor 3D Perú", sub: "Perú completo y su mar · 19.5°S–1.5°N · 85°O–67°O · 0.25°", datos: "data_pe/", lonc: -76, latc: -9, esc: 0.26, exag: 3, exagMin: 1, exagMax: 10, exagPaso: 0.5, vnx: 96, vny: 112, nw: 6000, nrain: 9000, kw: 1.5, viento: ["10", "925", "850", "700", "500", "250"], vientoIni: "925", avisos: true, pines: "puntos", isoSlp: 2, isoZ: 20, isoT: 1, advR: 2, dtMax: 4, isoLargo: 0.1, isoRadio: 8, isol: [], abiertos: [], limTxt: "Límites de departamentos y países", otro: [{href: "index.html", txt: "← Nor-Oriente"}, {href: "sudamerica.html", txt: "Sudamérica"}]};</script>
+<script src="data_pe/indice.js"></script>
+<script src="js/cargador.js"></script>
+</body>
+</html>
